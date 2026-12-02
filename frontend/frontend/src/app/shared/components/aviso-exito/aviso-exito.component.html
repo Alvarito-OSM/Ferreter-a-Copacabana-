@@ -1,0 +1,20 @@
+@if (visible) {
+  <div class="aviso-overlay" (click)="cerrar.emit()">
+    <div class="aviso-card" (click)="$event.stopPropagation()" role="alertdialog" aria-live="assertive">
+      <div class="aviso-icono"><i class="bi bi-check-lg"></i></div>
+      <h3 class="aviso-titulo">{{ titulo }}</h3>
+      @if (mensaje) { <p class="aviso-mensaje">{{ mensaje }}</p> }
+      @if (lineas.length) {
+        <div class="aviso-lineas">
+          @for (l of lineas; track l.etiqueta) {
+            <div class="aviso-linea">
+              <span>{{ l.etiqueta }}</span>
+              <strong>{{ l.valor }}</strong>
+            </div>
+          }
+        </div>
+      }
+      <button type="button" class="aviso-boton" (click)="cerrar.emit()">{{ textoBoton }}</button>
+    </div>
+  </div>
+}

@@ -7,7 +7,7 @@ import { Venta, VentaRequest } from '../models/venta';
   providedIn: 'root'
 })
 export class VentaService {
-  private readonly apiUrl = '/api/ventas';
+  private readonly apiUrl = 'http://localhost:8080/api/ventas';
 
   constructor(private readonly http: HttpClient) {}
 

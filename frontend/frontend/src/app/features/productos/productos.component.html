@@ -33,16 +33,16 @@
     
     <div class="table-toolbar">
       <div class="search-box">
-        <input type="text" placeholder="Buscar producto por nombre..." [(ngModel)]="busqueda" (keyup.enter)="buscar()">
+        <input type="text" placeholder="Buscar producto por nombre..." [(ngModel)]="busqueda" (ngModelChange)="paginaActual = 1" (keyup.enter)="buscar()">
         
-        <select [(ngModel)]="filtroCategoria" class="filter-select">
+        <select [(ngModel)]="filtroCategoria" (ngModelChange)="paginaActual = 1" class="filter-select">
           <option value="">Todas las Categorías</option>
           @for (cat of categorias; track cat.idCategoria) {
             <option [value]="cat.nombre">{{ cat.nombre }}</option>
           }
         </select>
 
-        <select [(ngModel)]="filtroEstado" class="filter-select">
+        <select [(ngModel)]="filtroEstado" (ngModelChange)="paginaActual = 1" class="filter-select">
           <option value="">Todos los Estados</option>
           <option value="activo">Activos</option>
           <option value="inactivo">Inactivos</option>
@@ -69,10 +69,10 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngIf="productosOrdenados.length === 0">
+          <tr *ngIf="productosPaginados.length === 0">
             <td colspan="7" class="empty-row">No se encontraron productos.</td>
           </tr>
-          <tr *ngFor="let prod of productosOrdenados">
+          <tr *ngFor="let prod of productosPaginados">
             <td class="text-center">
               <span class="cell-code">{{ prod.codigoBarras }}</span>
             </td>
@@ -112,12 +112,18 @@
             <td class="text-center">
               <div class="precios-cell">
                 <span class="precio-venta">Bs. {{ prod.precioVenta }}</span>
+                @if (ofertaVigente(prod); as ofv) {
+                  <span class="badge-oferta">-{{ ofv.porcentajeDescuento }}% hasta {{ ofv.fechaVencimiento }}</span>
+                }
                 <span class="precio-costo">Costo: Bs. {{ prod.precioCompra }}</span>
               </div>
             </td>
 
             @if (esAdmin) {
               <td class="cell-actions">
+                <button type="button" (click)="abrirOferta(prod)" class="action-btn btn-offer" title="Oferta">
+                  <i class="bi bi-tag"></i>
+                </button>
                 <button type="button" (click)="abrirFormulario(prod)" class="action-btn btn-edit" title="Editar">
                   <i class="bi bi-pencil-square"></i>
                 </button>
@@ -130,86 +136,66 @@
         </tbody>
       </table>
     </div>
+
+    @if (totalPaginas > 1) {
+      <div class="pagination-container">
+        <button class="btn-page" [disabled]="paginaActual === 1" (click)="cambiarPagina(paginaActual - 1)">
+          <i class="bi bi-chevron-left"></i> Anterior
+        </button>
+        <span class="page-info">Página {{ paginaActual }} de {{ totalPaginas }}</span>
+        <button class="btn-page" [disabled]="paginaActual === totalPaginas" (click)="cambiarPagina(paginaActual + 1)">
+          Siguiente <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    }
   </div>
 
-  <div class="analisis-operativo">
-    <div class="analisis-header"><h2>Análisis de Investigación Operativa</h2></div>
-    <div class="tabs-nav">
-      <button [class.active]="pestanaActiva === 'eoq'" (click)="pestanaActiva = 'eoq'">EOQ y Reorden</button>
-      <button [class.active]="pestanaActiva === 'pronostico'" (click)="pestanaActiva = 'pronostico'">Pronóstico</button>
-      <button [class.active]="pestanaActiva === 'lineal'" (click)="pestanaActiva = 'lineal'">Prog. Lineal</button>
-      <button [class.active]="pestanaActiva === 'colas'" (click)="pestanaActiva = 'colas'">Teoría de Colas</button>
+</div>
+
+<div class="modal-overlay" *ngIf="mostrarOferta">
+  <div class="modal-content" style="max-width: 460px;">
+    <div class="modal-header">
+      <h2>Oferta: {{ productoOferta?.nombre }}</h2>
+      <button (click)="cerrarOferta()" class="close-btn">&times;</button>
     </div>
-    <div class="tabs-content">
-      @if (pestanaActiva === 'eoq') {
-        <div class="grid-2-cols">
-          <div class="card">
-            <h3>Datos de Entrada</h3>
-            <div class="form-group"><label>Demanda Anual</label><input type="number" [(ngModel)]="eoqDatos.demandaAnual" class="form-control"></div>
-            <div class="form-group"><label>Costo por Pedido (Bs.)</label><input type="number" [(ngModel)]="eoqDatos.costoPedido" class="form-control"></div>
-            <div class="form-group"><label>Costo Mantenimiento (Bs.)</label><input type="number" [(ngModel)]="eoqDatos.costoMantenimiento" class="form-control"></div>
-            <div class="form-group"><label>Tiempo de Entrega (Días)</label><input type="number" [(ngModel)]="eoqDatos.tiempoEntregaDias" class="form-control"></div>
-            <div class="form-group"><label>Desviación Estándar</label><input type="number" [(ngModel)]="eoqDatos.desviacionEstandar" class="form-control"></div>
-            <button class="btn btn-primary w-100" (click)="calcularEOQ()">Calcular EOQ</button>
-          </div>
-          <div class="card results-card" *ngIf="eoqResultados">
-            <h3>Resultados Óptimos</h3>
-            <div class="result-item"><span>Q Óptimo:</span> <strong>{{ eoqResultados.qOptimo }} unds</strong></div>
-            <div class="result-item"><span>Punto de Reorden:</span> <strong>{{ eoqResultados.puntoReorden }} unds</strong></div>
-            <div class="result-item"><span>Stock Seguridad:</span> <strong>{{ eoqResultados.stockSeguridad }} unds</strong></div>
-            <div class="result-item"><span>Costo Total:</span> <strong>Bs. {{ eoqResultados.costoTotal }}</strong></div>
-          </div>
+    <div class="form-grid">
+      <div class="form-group full-width">
+        <label>Descuento (%) *</label>
+        <input type="number" min="1" max="100" step="0.5" [(ngModel)]="ofertaForm.porcentajeDescuento">
+      </div>
+      <div class="form-group">
+        <label>Fecha de inicio *</label>
+        <input type="date" [(ngModel)]="ofertaForm.fechaInicio">
+      </div>
+      <div class="form-group">
+        <label>Fecha de vencimiento *</label>
+        <input type="date" [(ngModel)]="ofertaForm.fechaVencimiento" [min]="ofertaForm.fechaInicio">
+      </div>
+      <div class="form-group full-width">
+        <label>Estado</label>
+        <select [(ngModel)]="ofertaForm.estado">
+          <option [ngValue]="true">Activa</option>
+          <option [ngValue]="false">Pausada</option>
+        </select>
+      </div>
+      @if (ofertaForm.porcentajeDescuento > 0 && ofertaForm.porcentajeDescuento <= 100) {
+        <div class="form-group full-width">
+          <label>Precio con oferta</label>
+          <strong>Bs. {{ (productoOferta?.precioVenta * (1 - ofertaForm.porcentajeDescuento / 100)).toFixed(2) }}</strong>
         </div>
       }
-      @if (pestanaActiva === 'pronostico') {
-        <div class="grid-2-cols">
-          <div class="card">
-            <h3>Demanda Histórica</h3>
-            <div class="form-group" *ngFor="let d of demandaHistorica; let i = index">
-              <label>Mes {{ i + 1 }}</label><input type="number" [(ngModel)]="demandaHistorica[i]" class="form-control">
-            </div>
-            <button class="btn btn-primary w-100" (click)="calcularPronostico()">Calcular Pronóstico</button>
-          </div>
-          <div class="card results-card" *ngIf="pronosticoResultados">
-            <h3>Resultado</h3>
-            <div class="result-item"><span>Próximo Mes:</span> <strong>{{ pronosticoResultados.pronosticoProximoMes }} unds</strong></div>
-          </div>
-        </div>
+    </div>
+    @if (errorOferta) { <div class="alert-error" style="margin-bottom: 12px;">{{ errorOferta }}</div> }
+    <div class="modal-actions">
+      @if (ofertaForm.idOferta) {
+        <button type="button" (click)="quitarOferta()" class="btn btn-secondary">Quitar oferta</button>
       }
-      @if (pestanaActiva === 'lineal') {
-        <div class="grid-2-cols">
-          <div class="card">
-            <h3>Datos de Producción</h3>
-            <div class="form-group"><label>Madera Disponible</label><input type="number" [(ngModel)]="linealDatos.maderaDisponible" class="form-control"></div>
-            <button class="btn btn-primary w-100" (click)="calcularLineal()">Calcular Mezcla</button>
-          </div>
-          <div class="card results-card" *ngIf="linealResultados">
-            <h3>Producción Óptima</h3>
-            <div class="result-item" *ngFor="let p of linealResultados.produccion | keyvalue"><span>{{ p.key }}:</span> <strong>{{ p.value }}</strong></div>
-            <div class="result-item" style="margin-top: 10px;"><span>Ganancia:</span> <strong>Bs. {{ linealResultados.gananciaTotal }}</strong></div>
-          </div>
-        </div>
-      }
-      @if (pestanaActiva === 'colas') {
-        <div class="grid-2-cols">
-          <div class="card">
-            <h3>Datos de Atención (M/M/1)</h3>
-            <div class="form-group"><label>Tasa de Llegada (λ)</label><input type="number" [(ngModel)]="colasDatos.tasaLLegada" class="form-control"></div>
-            <div class="form-group"><label>Tasa de Servicio (μ)</label><input type="number" [(ngModel)]="colasDatos.tasaServicio" class="form-control"></div>
-            <button class="btn btn-primary w-100" (click)="calcularColas()">Calcular Métricas</button>
-          </div>
-          <div class="card results-card" *ngIf="colasResultados">
-            <h3>Resultados</h3>
-            <div class="result-item"><span>Utilización:</span> <strong>{{ colasResultados.utilizacion }}</strong></div>
-            <div class="result-item"><span>Longitud de Cola (Lq):</span> <strong>{{ colasResultados.longitudCola }} clientes</strong></div>
-            <div class="result-item"><span>Tiempo en Cola (Wq):</span> <strong>{{ colasResultados.tiempoCola }}</strong></div>
-            <div class="result-item"><span>Tiempo en Sistema (Ws):</span> <strong>{{ colasResultados.tiempoSistema }}</strong></div>
-          </div>
-        </div>
-      }
+      <button type="button" (click)="cerrarOferta()" class="btn btn-secondary">Cancelar</button>
+      <button type="button" (click)="guardarOferta()" class="btn btn-primary">Guardar oferta</button>
     </div>
   </div>
 </div>
+
 
 @if (mostrarModalImagen && productoImagenSeleccionado) {
   <div class="modal-overlay modal-image-overlay" (click)="cerrarModalImagen()">

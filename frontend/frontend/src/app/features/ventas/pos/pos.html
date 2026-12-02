@@ -1,82 +1,152 @@
-<div class="pos-container">
-  
-  <!-- Lado Izquierdo: Productos -->
-  <div class="productos-panel">
-    <div class="header-search">
-      <h2>Punto de Venta</h2>
-      <input type="text" [(ngModel)]="busqueda" (input)="filtrarProductos()" placeholder="Buscar por nombre o código de barras...">
+<div class="pos">
+
+  <!-- CATÁLOGO -->
+  <section class="pos-catalogo">
+    <header class="pos-cabecera">
+      <div>
+        <h2>Punto de Venta</h2>
+        <p>Selecciona los productos para armar la venta</p>
+      </div>
+      <div class="pos-contador">
+        <i class="bi bi-box-seam"></i>
+        {{ filtrarProductos().length }} productos
+      </div>
+    </header>
+
+    <div class="pos-buscador">
+      <i class="bi bi-search"></i>
+      <input type="text" [(ngModel)]="busqueda" placeholder="Buscar por nombre o código de barras...">
+      @if (busqueda) {
+        <button type="button" class="pos-limpiar" (click)="busqueda = ''" aria-label="Limpiar búsqueda">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      }
     </div>
-    
-    <div class="productos-grid">
+
+    @if (categorias.length > 0) {
+      <div class="pos-chips">
+        <button type="button" class="chip" [class.activo]="categoriaFiltro === ''" (click)="seleccionarCategoria('')">Todos</button>
+        @for (cat of categorias; track cat) {
+          <button type="button" class="chip" [class.activo]="categoriaFiltro === cat" (click)="seleccionarCategoria(cat)">{{ cat }}</button>
+        }
+      </div>
+    }
+
+    <div class="pos-grid">
       @for (prod of filtrarProductos(); track prod.idProducto) {
-        <div class="producto-card" (click)="agregarAlCarrito(prod)">
-          <h4>{{ prod.nombre }}</h4>
-          <p class="codigo">{{ prod.codigoBarras }}</p>
-          <p class="precio">Bs. {{ prod.precioVenta }}</p>
+        <article class="tarjeta" [class.agotado]="sinStock(prod)" (click)="agregarAlCarrito(prod)">
+          <div class="tarjeta-imagen">
+            @if (prod.imagenUrl) {
+              <img [src]="prod.imagenUrl" [alt]="prod.nombre" (error)="prod.imagenUrl = null">
+            } @else {
+              <i class="bi bi-tools"></i>
+            }
+            @if (sinStock(prod)) {
+              <span class="etiqueta etiqueta-agotado">Agotado</span>
+            } @else if (stockDe(prod) !== null && stockDe(prod)! <= 5) {
+              <span class="etiqueta etiqueta-bajo">Quedan {{ stockDe(prod) }}</span>
+            }
+          </div>
+          <div class="tarjeta-info">
+            <h4>{{ prod.nombre }}</h4>
+            <span class="tarjeta-codigo">{{ prod.codigoBarras }}</span>
+            <div class="tarjeta-pie">
+              <strong>Bs. {{ prod.precioVenta | number:'1.2-2' }}</strong>
+              <span class="tarjeta-agregar"><i class="bi bi-plus-lg"></i></span>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="pos-vacio">
+          <i class="bi bi-search"></i>
+          <p>No se encontraron productos</p>
+          <small>Prueba con otro nombre, código o categoría.</small>
         </div>
       }
     </div>
-  </div>
+  </section>
 
-  <!-- Lado Derecho: Carrito -->
-  <div class="carrito-panel">
-    <h3>Detalle de Venta</h3>
-    
-    <table class="tabla-carrito">
-      <thead>
-        <tr>
-          <th>Producto</th>
-          <th>Cant.</th>
-          <th>Subtotal</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of carrito; track item.idProducto; let i = $index) {
-          <tr>
-            <td>{{ item.nombre }}</td>
-            <td>{{ item.cantidad }}</td>
-            <td>Bs. {{ item.precioUnitario * item.cantidad }}</td>
-            <td><button class="btn-del" (click)="quitarDelCarrito(i)">X</button></td>
-          </tr>
-        }
-      </tbody>
-    </table>
+  <!-- DETALLE DE VENTA -->
+  <aside class="pos-ticket">
+    <header class="ticket-cabecera">
+      <h3><i class="bi bi-receipt"></i> Detalle de venta
+        @if (totalArticulos > 0) { <span class="ticket-badge">{{ totalArticulos }}</span> }
+      </h3>
+      @if (carrito.length > 0) {
+        <button type="button" class="ticket-vaciar" (click)="vaciarCarrito()">
+          <i class="bi bi-trash3"></i> Vaciar
+        </button>
+      }
+    </header>
 
-    <div class="totales">
-      <div class="fila"><span>Subtotal:</span> <span>Bs. {{ subtotal }}</span></div>
-      <!-- EL IVA HA SIDO ELIMINADO -->
-      <div class="fila total"><span>TOTAL:</span> <span>Bs. {{ total }}</span></div>
+    <div class="ticket-lista">
+      @for (item of carrito; track item.idProducto; let i = $index) {
+        <div class="linea">
+          <div class="linea-info">
+            <strong>{{ item.nombre }}</strong>
+            <small>Bs. {{ item.precioUnitario | number:'1.2-2' }} c/u</small>
+          </div>
+          <div class="linea-cantidad">
+            <button type="button" (click)="disminuir(i)" aria-label="Quitar una unidad"><i class="bi bi-dash"></i></button>
+            <span>{{ item.cantidad }}</span>
+            <button type="button" (click)="aumentar(i)" aria-label="Agregar una unidad"><i class="bi bi-plus"></i></button>
+          </div>
+          <div class="linea-total">Bs. {{ item.precioUnitario * item.cantidad | number:'1.2-2' }}</div>
+          <button type="button" class="linea-quitar" (click)="quitarDelCarrito(i)" aria-label="Quitar producto"><i class="bi bi-x-lg"></i></button>
+        </div>
+      } @empty {
+        <div class="ticket-vacio">
+          <i class="bi bi-cart3"></i>
+          <p>El carrito está vacío</p>
+          <small>Toca un producto para agregarlo.</small>
+        </div>
+      }
     </div>
 
-    <div class="pago-section">
-      <label>Cliente:</label>
-      <select [(ngModel)]="idCliente">
+    <div class="ticket-totales">
+      <div class="fila"><span>Subtotal</span><span>Bs. {{ subtotal | number:'1.2-2' }}</span></div>
+      <div class="fila total"><span>Total</span><strong>Bs. {{ total | number:'1.2-2' }}</strong></div>
+    </div>
+
+    <div class="ticket-pago">
+      <label for="pos-cliente">Cliente</label>
+      <select id="pos-cliente" [(ngModel)]="idCliente">
+        @if (clientes.length === 0) {
+          <option [ngValue]="null">Sin clientes registrados</option>
+        }
         @for (c of clientes; track c.idCliente) {
           <option [ngValue]="c.idCliente">{{ c.nombre }} {{ c.apellido }}</option>
         }
       </select>
 
-      <label>Método de Pago:</label>
-      <select [(ngModel)]="metodoPago" (change)="calcularCambio()">
-        <option value="EFECTIVO">Efectivo</option>
-        <option value="TARJETA">Tarjeta</option>
-        <option value="TRANSFERENCIA">Transferencia</option>
-        <option value="MIXTO">Mixto</option>
-      </select>
+      <label>Método de pago</label>
+      <div class="metodos">
+        <button type="button" class="metodo" [class.activo]="metodoPago === 'EFECTIVO'" (click)="metodoPago = 'EFECTIVO'; calcularCambio()"><i class="bi bi-cash-coin"></i> Efectivo</button>
+        <button type="button" class="metodo" [class.activo]="metodoPago === 'TARJETA'" (click)="metodoPago = 'TARJETA'; calcularCambio()"><i class="bi bi-credit-card"></i> Tarjeta</button>
+        <button type="button" class="metodo" [class.activo]="metodoPago === 'TRANSFERENCIA'" (click)="metodoPago = 'TRANSFERENCIA'; calcularCambio()"><i class="bi bi-qr-code"></i> Transf.</button>
+        <button type="button" class="metodo" [class.activo]="metodoPago === 'MIXTO'" (click)="metodoPago = 'MIXTO'; calcularCambio()"><i class="bi bi-shuffle"></i> Mixto</button>
+      </div>
 
       @if (metodoPago === 'EFECTIVO') {
-        <label>Monto Recibido:</label>
-        <input type="number" [(ngModel)]="montoRecibido" (input)="calcularCambio()" placeholder="0.00">
-        
-        <div class="fila cambio" [class.negativo]="cambio < 0">
-          <span>CAMBIO:</span> <span>Bs. {{ cambio }}</span>
+        <label for="pos-monto">Monto recibido</label>
+        <input id="pos-monto" type="number" min="0" [(ngModel)]="montoRecibido" (input)="calcularCambio()" placeholder="0.00">
+        @if (montosRapidos.length > 0) {
+          <div class="rapidos">
+            @for (m of montosRapidos; track m) {
+              <button type="button" (click)="fijarMonto(m)">Bs. {{ m }}</button>
+            }
+          </div>
+        }
+        <div class="cambio" [class.negativo]="cambio < 0">
+          <span>Cambio</span>
+          <strong>Bs. {{ cambio | number:'1.2-2' }}</strong>
         </div>
       }
     </div>
 
-    <button class="btn-cobrar" (click)="finalizarVenta()" [disabled]="carrito.length === 0">
-      COBRAR Bs. {{ total }}
+    <button type="button" class="btn-cobrar" (click)="finalizarVenta()" [disabled]="carrito.length === 0">
+      <i class="bi bi-check2-circle"></i>
+      Cobrar Bs. {{ total | number:'1.2-2' }}
     </button>
-  </div>
+  </aside>
 </div>

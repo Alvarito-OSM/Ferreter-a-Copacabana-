@@ -8,7 +8,7 @@ import { ProveedorResumen } from '../models/proveedor-resumen';
   providedIn: 'root'
 })
 export class ProveedorService {
-  private apiUrl = '/api/proveedores';
+  private apiUrl = 'http://localhost:8080/api/proveedores';
 
   constructor(private http: HttpClient) {}
 

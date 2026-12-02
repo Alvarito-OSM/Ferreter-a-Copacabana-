@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService, ROLES } from '../../../core/services/auth.service';
+import { MenuLateralService } from '../../../core/services/menu-lateral.service';
 
 interface MenuItem {
   label: string;
@@ -18,6 +19,8 @@ interface MenuItem {
   styleUrls: ['./sidebar.component.css']
 })
 export class SidebarComponent {
+
+  readonly menu = inject(MenuLateralService);
 
   private readonly administrador = [ROLES.administrador];
   private readonly personal = [ROLES.administrador, ROLES.empleado];

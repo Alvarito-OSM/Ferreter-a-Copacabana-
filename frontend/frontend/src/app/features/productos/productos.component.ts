@@ -1,4 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { NotificacionService } from '../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -8,6 +9,7 @@ import { InventarioService } from '../../core/services/inventario.service';
 import { Producto } from '../../core/models/producto';
 import { AuthService } from '../../core/services/auth.service';
 import { Categoria } from '../../core/models/categoria';
+import { OfertaService, Oferta } from '../../core/services/oferta.service';
 
 @Component({
   selector: 'app-productos',
@@ -17,6 +19,7 @@ import { Categoria } from '../../core/models/categoria';
   styleUrls: ['./productos.component.css']
 })
 export class ProductosComponent implements OnInit {
+  private notif = inject(NotificacionService);
   readonly esAdmin = inject(AuthService).isAdministrador();
   productos: Producto[] = [];
   categorias: Categoria[] = [];
@@ -31,6 +34,75 @@ export class ProductosComponent implements OnInit {
   filtroEstado = '';
 
   mensajeExito = '';
+
+  paginaActual: number = 1;
+  itemsPorPagina: number = 7;
+
+  ofertas: Oferta[] = [];
+  mostrarOferta = false;
+  productoOferta: any = null;
+  ofertaForm: Oferta = this.ofertaVacia(0);
+  errorOferta = '';
+
+  ofertaVacia(idProducto: number): Oferta {
+    const hoy = new Date().toISOString().substring(0, 10);
+    return { idProducto, porcentajeDescuento: 10, fechaInicio: hoy, fechaVencimiento: hoy, estado: true };
+  }
+
+  cargarOfertas(): void {
+    this.ofertaService.listar().subscribe({
+      next: (data) => { this.ofertas = data; this.cdr.detectChanges(); },
+      error: () => { this.ofertas = []; }
+    });
+  }
+
+  ofertaVigente(prod: any): Oferta | undefined {
+    const hoy = new Date().toISOString().substring(0, 10);
+    return this.ofertas.find(o => o.idProducto === prod.idProducto && o.estado
+      && o.fechaInicio <= hoy && o.fechaVencimiento >= hoy);
+  }
+
+  ofertaDeProducto(prod: any): Oferta | undefined {
+    return this.ofertaVigente(prod) ?? this.ofertas.find(o => o.idProducto === prod.idProducto);
+  }
+
+  abrirOferta(prod: any): void {
+    this.productoOferta = prod;
+    this.errorOferta = '';
+    const existente = this.ofertaDeProducto(prod);
+    this.ofertaForm = existente ? { ...existente } : this.ofertaVacia(prod.idProducto);
+    this.mostrarOferta = true;
+  }
+
+  cerrarOferta(): void {
+    this.mostrarOferta = false;
+    this.productoOferta = null;
+  }
+
+  guardarOferta(): void {
+    const o = this.ofertaForm;
+    if (!o.fechaInicio || !o.fechaVencimiento) { this.errorOferta = 'Indica la fecha de inicio y de vencimiento.'; return; }
+    if (o.fechaVencimiento < o.fechaInicio) { this.errorOferta = 'El vencimiento no puede ser anterior al inicio.'; return; }
+    if (!o.porcentajeDescuento || o.porcentajeDescuento <= 0 || o.porcentajeDescuento > 100) { this.errorOferta = 'El descuento debe estar entre 1 y 100.'; return; }
+    const req = o.idOferta ? this.ofertaService.actualizar(o.idOferta, o) : this.ofertaService.crear(o);
+    req.subscribe({
+      next: () => {
+        this.cerrarOferta();
+        this.cargarOfertas();
+        this.finalizarGuardado('Oferta guardada correctamente');
+      },
+      error: (err: any) => { this.errorOferta = err.error?.message || 'No se pudo guardar la oferta.'; this.cdr.detectChanges(); }
+    });
+  }
+
+  quitarOferta(): void {
+    const id = this.ofertaForm.idOferta;
+    if (!id) { this.cerrarOferta(); return; }
+    this.ofertaService.eliminar(id).subscribe({
+      next: () => { this.cerrarOferta(); this.cargarOfertas(); this.finalizarGuardado('Oferta eliminada'); },
+      error: () => { this.errorOferta = 'No se pudo eliminar la oferta.'; this.cdr.detectChanges(); }
+    });
+  }
   apiUrl = 'http://localhost:8080/api';
 
   mostrarModalStock: boolean = false;
@@ -55,6 +127,7 @@ export class ProductosComponent implements OnInit {
     private productoService: ProductoService,
     private categoriaService: CategoriaService,
     private inventarioService: InventarioService,
+    private ofertaService: OfertaService,
     private fb: FormBuilder,
     private http: HttpClient,
     private cdr: ChangeDetectorRef
@@ -77,6 +150,7 @@ export class ProductosComponent implements OnInit {
     this.cargarProductos();
     this.cargarCategorias();
     this.cargarInventarios(); 
+    this.cargarOfertas();
   }
 
   cargarProductos(): void {
@@ -135,6 +209,21 @@ export class ProductosComponent implements OnInit {
       if (prioridadA !== prioridadB) return prioridadA - prioridadB;
       return stockA - stockB; 
     });
+  }
+
+  get productosPaginados() {
+    const inicio = (this.paginaActual - 1) * this.itemsPorPagina;
+    return this.productosOrdenados.slice(inicio, inicio + this.itemsPorPagina);
+  }
+
+  get totalPaginas(): number {
+    return Math.ceil(this.productosOrdenados.length / this.itemsPorPagina);
+  }
+
+  cambiarPagina(pagina: number): void {
+    if (pagina >= 1 && pagina <= this.totalPaginas) {
+      this.paginaActual = pagina;
+    }
   }
 
   get totalItems(): number { return this.productos.length; }
@@ -231,7 +320,7 @@ export class ProductosComponent implements OnInit {
             });
           } else { this.finalizarGuardado('Producto actualizado'); }
         },
-        error: (err: any) => alert('Error: ' + (err.error?.message || 'Revisa consola'))
+        error: (err: any) => this.notif.mostrar('Error: ' + (err.error?.message || 'Revisa consola'))
       });
     } else {
       this.productoService.crearProducto(datos).subscribe({
@@ -245,22 +334,25 @@ export class ProductosComponent implements OnInit {
           });
         },
         error: (err: any) => {
-          if (err.status === 500) alert('El código de barras ya existe.');
-          else alert('Error al crear: ' + (err.error?.message || 'Revisa consola'));
+          if (err.status === 500) this.notif.mostrar('El código de barras ya existe.');
+          else this.notif.mostrar('Error al crear: ' + (err.error?.message || 'Revisa consola'));
         }
       });
     }
   }
 
   eliminar(id?: number): void {
-    if (id && confirm('¿Estás seguro de eliminar este producto?')) {
+    if (id) {
+      this.notif.confirmar('Eliminar producto', '¿Estás seguro de eliminar este producto?').then(ok => {
+      if (!ok) return;
       this.productoService.eliminarProducto(id).subscribe({
         next: () => {
           this.mensajeExito = 'Producto eliminado';
           this.cargarProductos(); this.cargarInventarios();
           setTimeout(() => this.mensajeExito = '', 3000);
         },
-        error: (err: any) => alert('Error al eliminar: ' + (err.error?.message || 'Error del servidor'))
+        error: (err: any) => this.notif.mostrar('Error al eliminar: ' + (err.error?.message || 'Error del servidor'))
+      });
       });
     }
   }
@@ -282,10 +374,10 @@ export class ProductosComponent implements OnInit {
       tipoMovimiento: 'ENTRADA', motivo: 'Ingreso de mercadería'
     }).subscribe({
       next: () => {
-        alert('Stock ingresado correctamente'); this.procesando = false;
+        this.notif.mostrar('Stock ingresado correctamente'); this.procesando = false;
         this.cerrarModalStock(); this.cargarInventarios();
       },
-      error: (err) => { alert('Error al guardar. Revisa la consola.'); this.procesando = false; }
+      error: (err) => { this.notif.mostrar('Error al guardar. Revisa la consola.'); this.procesando = false; }
     });
   }
 
@@ -320,7 +412,7 @@ export class ProductosComponent implements OnInit {
 
   calcularColas() {
     const { tasaLLegada, tasaServicio } = this.colasDatos;
-    if (tasaLLegada >= tasaServicio) { alert('La tasa de llegada debe ser menor a la de servicio.'); return; }
+    if (tasaLLegada >= tasaServicio) { this.notif.mostrar('La tasa de llegada debe ser menor a la de servicio.'); return; }
     const rho = tasaLLegada / tasaServicio;
     const lq = (tasaLLegada ** 2) / (tasaServicio * (tasaServicio - tasaLLegada));
     const wq = tasaLLegada / (tasaServicio * (tasaServicio - tasaLLegada));

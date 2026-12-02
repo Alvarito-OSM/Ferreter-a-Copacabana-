@@ -1,4 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { NotificacionService } from '../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { CategoriaService } from '../../core/services/categoria.service';
@@ -13,6 +14,7 @@ import { Categoria } from '../../core/models/categoria';
   styleUrls: ['./categorias.component.css']
 })
 export class CategoriasComponent implements OnInit {
+  private notif = inject(NotificacionService);
   readonly esAdmin = inject(AuthService).isAdministrador();
   categorias: Categoria[] = [];
   categoriasFiltradas: Categoria[] = [];
@@ -90,12 +92,12 @@ export class CategoriasComponent implements OnInit {
     if (this.esEdicion && this.idEdicion) {
       this.categoriaService.actualizar(this.idEdicion, valores).subscribe({
         next: () => this.finalizarGuardado('Categoría actualizada correctamente'),
-        error: (err: any) => alert('Error al actualizar: ' + (err.error?.message || 'Revisa la consola'))
+        error: (err: any) => this.notif.mostrar('Error al actualizar: ' + (err.error?.message || 'Revisa la consola'))
       });
     } else {
       this.categoriaService.crear(valores).subscribe({
         next: () => this.finalizarGuardado('Categoría creada correctamente'),
-        error: (err: any) => alert('Error al crear: ' + (err.error?.message || 'Revisa la consola'))
+        error: (err: any) => this.notif.mostrar('Error al crear: ' + (err.error?.message || 'Revisa la consola'))
       });
     }
   }
@@ -108,14 +110,17 @@ export class CategoriasComponent implements OnInit {
   }
 
   eliminar(id?: number): void {
-    if (id && confirm('¿Estás seguro de eliminar esta categoría?')) {
+    if (id) {
+      this.notif.confirmar('Eliminar categoría', '¿Estás seguro de eliminar esta categoría?').then(ok => {
+      if (!ok) return;
       this.categoriaService.eliminar(id).subscribe({
         next: () => {
           this.mensajeExito = 'Categoría eliminada correctamente';
           this.cargarCategorias();
           setTimeout(() => this.mensajeExito = '', 3000);
         },
-        error: (err: any) => alert('Error al eliminar: ' + (err.error?.message || 'Error del servidor'))
+        error: (err: any) => this.notif.mostrar('Error al eliminar: ' + (err.error?.message || 'Error del servidor'))
+      });
       });
     }
   }

@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { NotificacionService } from '../../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -13,6 +14,7 @@ import { forkJoin } from 'rxjs'; // 👈 IMPORTANTE: Importamos forkJoin
   styleUrls: ['./historial-ventas.css']
 })
 export class HistorialVentasComponent implements OnInit {
+  private notif = inject(NotificacionService);
   
   ventas: any[] = []; 
   cargando: boolean = true;
@@ -73,14 +75,16 @@ export class HistorialVentasComponent implements OnInit {
   }
 
   anularVenta(idVenta: number) {
-    if (!confirm('¿Anular esta venta? El stock será devuelto.')) return;
+    this.notif.confirmar('Anular venta', '¿Anular esta venta? El stock será devuelto.', 'Anular').then(ok => {
+    if (!ok) return;
     this.http.put(`${this.apiUrl}/ventas/${idVenta}/anular`, {}).subscribe({
       next: () => {
-        alert('Venta anulada');
+        this.notif.exito('Venta anulada', 'La venta fue anulada y el stock fue devuelto al inventario.');
         this.cargarVentas();
         this.cargarProductos(); // Recargamos el stock
       },
-      error: (err) => alert('Error al anular: ' + err.message)
+      error: (err) => this.notif.error('No se pudo anular la venta', err.message)
+    });
     });
   }
 
@@ -167,11 +171,11 @@ export class HistorialVentasComponent implements OnInit {
   agregarAlCarrito(producto: any) {
     // Validación extra: No dejar agregar si no hay stock
     const stockDisponible = producto.inventario?.stockActual || 0;
-    if (stockDisponible <= 0) return alert('Producto sin stock');
+    if (stockDisponible <= 0) return this.notif.error('Producto sin stock', 'No hay unidades disponibles de este producto.');
 
     const item = this.carrito.find(c => c.idProducto === producto.idProducto);
     if (item) {
-      if (item.cantidad + 1 > stockDisponible) return alert('No hay más stock de este producto');
+      if (item.cantidad + 1 > stockDisponible) return this.notif.error('Stock máximo alcanzado', 'No hay más unidades disponibles de este producto.');
       item.cantidad++;
     } else {
       this.carrito.push({ 
@@ -204,11 +208,11 @@ export class HistorialVentasComponent implements OnInit {
 
   guardarNuevoCliente() {
     if (!this.nuevoCliente.nombre || !this.nuevoCliente.cedulaNit) {
-      return alert('Nombre y Cédula/NIT son obligatorios');
+      return this.notif.aviso('Datos incompletos', 'El nombre y la Cédula/NIT son obligatorios.');
     }
     this.http.post(`${this.apiUrl}/clientes`, this.nuevoCliente).subscribe({
       next: (res: any) => {
-        alert('Cliente registrado');
+        this.notif.exito('Cliente registrado', 'El cliente fue añadido y quedó seleccionado para la venta.');
         this.cargarClientes();
         this.idCliente = res.idCliente; 
         this.clienteSeleccionado = res;
@@ -216,15 +220,15 @@ export class HistorialVentasComponent implements OnInit {
         this.creandoCliente = false;
         this.nuevoCliente = { nombre: '', apellido: '', cedulaNit: '', telefono: '' };
       },
-      error: () => alert('Error al crear cliente')
+      error: () => this.notif.error('No se pudo registrar el cliente', 'Revisa los datos e inténtalo de nuevo.')
     });
   }
 
   finalizarVenta() {
-    if (this.carrito.length === 0) return alert('El carrito está vacío');
-    if (!this.idCliente) return alert('Debe seleccionar o registrar un cliente');
+    if (this.carrito.length === 0) return this.notif.aviso('Carrito vacío', 'Agrega al menos un producto para registrar la venta.');
+    if (!this.idCliente) return this.notif.aviso('Falta el cliente', 'Selecciona o registra un cliente para continuar.');
     if (this.metodoPago === 'EFECTIVO' && this.montoRecibido < this.total) {
-      return alert('El monto recibido es insuficiente.');
+      return this.notif.aviso('Monto insuficiente', 'El monto recibido es menor al total de la venta.');
     }
 
     const ventaData = {
@@ -237,12 +241,18 @@ export class HistorialVentasComponent implements OnInit {
 
     this.http.post(`${this.apiUrl}/ventas`, ventaData).subscribe({
       next: (res: any) => {
-        alert(`¡Venta exitosa! Total: Bs. ${res.total}`);
+        const cambio = this.metodoPago === 'EFECTIVO' ? Math.max(this.cambio, 0) : 0;
+        this.notif.exito('Venta registrada con éxito', 'El stock fue actualizado.', [
+          { etiqueta: 'N° de venta', valor: '#' + (res.idVenta ?? '') },
+          { etiqueta: 'Método de pago', valor: this.metodoPago },
+          { etiqueta: 'Total', valor: 'Bs. ' + Number(res.total).toFixed(2) },
+          { etiqueta: 'Cambio', valor: 'Bs. ' + cambio.toFixed(2) }
+        ]);
         this.cerrarModal();
         this.cargarVentas(); 
         this.cargarProductos(); // Recargamos stock para la tarjeta
       },
-      error: (err) => alert('Error: ' + (err.error?.message || 'Verifique el stock y que el idEmpleado exista.'))
+      error: (err) => this.notif.error('No se pudo registrar la venta', err.error?.message || 'Verifica el stock disponible e inténtalo de nuevo.')
     });
   }
 

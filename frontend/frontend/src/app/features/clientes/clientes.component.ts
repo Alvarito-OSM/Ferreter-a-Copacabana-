@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { NotificacionService } from '../../core/services/notificacion.service';
 import { FormsModule, NgForm } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -16,6 +17,7 @@ import { Cliente, ClienteService } from '../../core/services/cliente.service';
 export class ClientesComponent implements OnInit {
   readonly esAdmin = inject(AuthService).isAdministrador();
   private readonly servicio = inject(ClienteService);
+  private readonly notif = inject(NotificacionService);
 
   readonly clientes = signal<Cliente[]>([]);
   readonly cargando = signal(false);
@@ -103,14 +105,14 @@ export class ClientesComponent implements OnInit {
   eliminar(cliente: Cliente): void {
     if (cliente.idCliente == null || this.ocupado()) return;
 
-    const confirmado = window.confirm(`¿Eliminar definitivamente a ${cliente.nombre} ${cliente.apellido || ''}?`);
+    this.notif.confirmar('Eliminar cliente', `¿Eliminar definitivamente a ${cliente.nombre} ${cliente.apellido || ''}?`).then(confirmado => {
     if (!confirmado) return;
 
     this.ocupado.set(true);
     this.error.set('');
     this.mensaje.set('');
 
-    this.servicio.eliminar(cliente.idCliente)
+    this.servicio.eliminar(cliente.idCliente!)
       .pipe(finalize(() => this.ocupado.set(false)))
       .subscribe({
         next: () => {
@@ -128,6 +130,7 @@ export class ClientesComponent implements OnInit {
           }
         }
       });
+    });
   }
 
   private clienteVacio(): Cliente {

@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { NotificacionService } from '../../../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +14,7 @@ import { Empleado } from '../../../../core/models/empleado';
   styleUrls: ['./empleado-list.component.css']
 })
 export class EmpleadoListComponent implements OnInit {
+  private notif = inject(NotificacionService);
   empleados: Empleado[] = [];
   busqueda = '';
   mensajeExito: string = '';
@@ -57,14 +59,17 @@ export class EmpleadoListComponent implements OnInit {
   }
 
   eliminar(id: number | undefined): void {
-   if (id && confirm('¿Estás seguro de eliminar a este empleado?')) {
+   if (id) {
+      this.notif.confirmar('Eliminar empleado', '¿Estás seguro de eliminar a este empleado?').then(ok => {
+      if (!ok) return;
       this.empleadoService.eliminarEmpleado(id).subscribe({
         next: () => {
           this.cargarEmpleados(); 
           this.mensajeExito = 'Empleado eliminado correctamente';
           setTimeout(() => this.mensajeExito = '', 3000);
         },
-        error: (err: any) => alert('Error al eliminar: ' + (err.error?.message || 'Error del servidor'))
+        error: (err: any) => this.notif.error('No se pudo eliminar el empleado', err.error?.message || 'Error del servidor.')
+      });
       });
     }
   }

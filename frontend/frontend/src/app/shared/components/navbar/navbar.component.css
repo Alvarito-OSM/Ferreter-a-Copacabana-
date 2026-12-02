@@ -416,3 +416,13 @@ body.dark-mode .alert-desc {
 body.dark-mode .empty-notif {
   color: #64748b;
 }
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.menu-toggle {
+  flex-shrink: 0;
+}

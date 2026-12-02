@@ -1,4 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { NotificacionService } from '../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -14,6 +15,7 @@ import { forkJoin } from 'rxjs';
   styleUrls: ['./inventario.css']
 })
 export class InventarioComponent implements OnInit {
+  private notif = inject(NotificacionService);
   readonly esAdmin = inject(AuthService).isAdministrador();
 
   productos: any[] = [];
@@ -91,14 +93,14 @@ export class InventarioComponent implements OnInit {
 
     this.http.post(`${this.apiUrl}/inventario/ajustes`, payload).subscribe({
       next: () => {
-        alert('Stock ingresado correctamente');
+        this.notif.mostrar('Stock ingresado correctamente');
         this.procesando = false;
         this.cerrarModalStock();
         this.cargarDatos();
       },
       error: (err) => {
         console.error('Error al ingresar stock', err);
-        alert('Error al guardar. Revisa la consola.');
+        this.notif.mostrar('Error al guardar. Revisa la consola.');
         this.procesando = false;
       }
     });
@@ -182,7 +184,7 @@ export class InventarioComponent implements OnInit {
 
   calcularColas() {
     const { tasaLLegada, tasaServicio } = this.colasDatos;
-    if (tasaLLegada >= tasaServicio) { alert('La tasa de llegada debe ser menor.'); return; }
+    if (tasaLLegada >= tasaServicio) { this.notif.mostrar('La tasa de llegada debe ser menor.'); return; }
     const utilizacion = tasaLLegada / tasaServicio;
     const longitudPromedioCola = (tasaLLegada ** 2) / (tasaServicio * (tasaServicio - tasaLLegada));
     const tiempoPromedioCola = tasaLLegada / (tasaServicio * (tasaServicio - tasaLLegada));

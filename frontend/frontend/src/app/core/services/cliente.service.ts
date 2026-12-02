@@ -18,7 +18,7 @@ export interface Cliente {
   providedIn: 'root'
 })
 export class ClienteService {
-  private readonly apiUrl = '/api/clientes';
+  private readonly apiUrl = 'http://localhost:8080/api/clientes';
 
   constructor(private readonly http: HttpClient) {}
 

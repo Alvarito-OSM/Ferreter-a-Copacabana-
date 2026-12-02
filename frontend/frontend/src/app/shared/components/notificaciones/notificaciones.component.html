@@ -1,0 +1,34 @@
+@if (servicio.actual(); as n) {
+  <div class="notif-overlay" (click)="servicio.cerrar()">
+    <div class="notif-card" [ngClass]="'notif-' + n.tipo" (click)="$event.stopPropagation()" role="alertdialog" aria-live="assertive">
+      <div class="notif-icono"><i class="bi" [ngClass]="icono(n.tipo)"></i></div>
+      <h3 class="notif-titulo">{{ n.titulo }}</h3>
+      @if (n.mensaje) { <p class="notif-mensaje">{{ n.mensaje }}</p> }
+      @if (n.lineas.length) {
+        <div class="notif-lineas">
+          @for (l of n.lineas; track l.etiqueta) {
+            <div class="notif-linea">
+              <span>{{ l.etiqueta }}</span>
+              <strong>{{ l.valor }}</strong>
+            </div>
+          }
+        </div>
+      }
+      <button type="button" class="notif-boton" (click)="servicio.cerrar()">Aceptar</button>
+    </div>
+  </div>
+}
+
+@if (servicio.confirmacion(); as c) {
+  <div class="notif-overlay" (click)="servicio.responderConfirmacion(false)">
+    <div class="notif-card notif-error" (click)="$event.stopPropagation()" role="alertdialog">
+      <div class="notif-icono"><i class="bi bi-trash3"></i></div>
+      <h3 class="notif-titulo">{{ c.titulo }}</h3>
+      @if (c.mensaje) { <p class="notif-mensaje">{{ c.mensaje }}</p> }
+      <div class="notif-acciones">
+        <button type="button" class="notif-boton notif-cancelar" (click)="servicio.responderConfirmacion(false)">Cancelar</button>
+        <button type="button" class="notif-boton" (click)="servicio.responderConfirmacion(true)">{{ c.textoConfirmar }}</button>
+      </div>
+    </div>
+  </div>
+}

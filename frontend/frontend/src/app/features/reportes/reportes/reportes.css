@@ -883,3 +883,143 @@
     flex: 1;
   }
 }
+
+/* MODO OSCURO */
+
+:host-context(body.dark-mode) .reportes-container,
+:host-context(html.dark-mode) .reportes-container { color:#e2e8f0; }
+
+:host-context(body.dark-mode) .page-header h1,
+:host-context(html.dark-mode) .page-header h1 { color:#f8fafc; }
+
+:host-context(body.dark-mode) .page-header p,
+:host-context(html.dark-mode) .page-header p,
+:host-context(body.dark-mode) .report-section > p,
+:host-context(html.dark-mode) .report-section > p,
+:host-context(body.dark-mode) .section-heading p,
+:host-context(html.dark-mode) .section-heading p,
+:host-context(body.dark-mode) .stat-card p,
+:host-context(html.dark-mode) .stat-card p,
+:host-context(body.dark-mode) .highlight-date,
+:host-context(html.dark-mode) .highlight-date,
+:host-context(body.dark-mode) .highlight-card small,
+:host-context(html.dark-mode) .highlight-card small,
+:host-context(body.dark-mode) .highlight-card > p,
+:host-context(html.dark-mode) .highlight-card > p,
+:host-context(body.dark-mode) .export-card p,
+:host-context(html.dark-mode) .export-card p,
+:host-context(body.dark-mode) .chart-date,
+:host-context(html.dark-mode) .chart-date,
+:host-context(body.dark-mode) .empty-chart,
+:host-context(html.dark-mode) .empty-chart,
+:host-context(body.dark-mode) .date-trigger > i:last-child,
+:host-context(html.dark-mode) .date-trigger > i:last-child { color:#94a3b8; }
+
+:host-context(body.dark-mode) .report-section,
+:host-context(html.dark-mode) .report-section,
+:host-context(body.dark-mode) .stat-card,
+:host-context(html.dark-mode) .stat-card,
+:host-context(body.dark-mode) .highlight-card,
+:host-context(html.dark-mode) .highlight-card,
+:host-context(body.dark-mode) .export-card,
+:host-context(html.dark-mode) .export-card { background:#1e293b;border-color:#334155;box-shadow:0 4px 18px rgba(0,0,0,.35); }
+
+:host-context(body.dark-mode) .report-section h2,
+:host-context(html.dark-mode) .report-section h2,
+:host-context(body.dark-mode) .highlight-card h2,
+:host-context(html.dark-mode) .highlight-card h2 { color:#f87171; }
+
+:host-context(body.dark-mode) .icono-seccion,
+:host-context(html.dark-mode) .icono-seccion { background:rgba(220,38,38,.18);color:#f87171; }
+
+:host-context(body.dark-mode) .filtros-rapidos button,
+:host-context(html.dark-mode) .filtros-rapidos button { background:#0f172a;color:#cbd5e1;border-color:#334155; }
+
+:host-context(body.dark-mode) .filtros-rapidos button:hover,
+:host-context(html.dark-mode) .filtros-rapidos button:hover { background:#991b1b;border-color:#991b1b;color:#fff; }
+
+:host-context(body.dark-mode) .date-field label,
+:host-context(html.dark-mode) .date-field label,
+:host-context(body.dark-mode) .chart-legend span,
+:host-context(html.dark-mode) .chart-legend span,
+:host-context(body.dark-mode) .highlight-heading h3,
+:host-context(html.dark-mode) .highlight-heading h3 { color:#cbd5e1; }
+
+:host-context(body.dark-mode) .date-trigger,
+:host-context(html.dark-mode) .date-trigger { background:#0f172a;border-color:#334155;color:#f1f5f9; }
+
+:host-context(body.dark-mode) .date-trigger:hover,
+:host-context(html.dark-mode) .date-trigger:hover,
+:host-context(body.dark-mode) .date-trigger:focus-visible,
+:host-context(html.dark-mode) .date-trigger:focus-visible { background:#111c33;border-color:#ef4444; }
+
+:host-context(body.dark-mode) .date-trigger > i:first-child,
+:host-context(html.dark-mode) .date-trigger > i:first-child { color:#f87171; }
+
+:host-context(body.dark-mode) .stat-card h3,
+:host-context(html.dark-mode) .stat-card h3,
+:host-context(body.dark-mode) .export-card h3,
+:host-context(html.dark-mode) .export-card h3 { color:#f8fafc; }
+
+:host-context(body.dark-mode) .stat-card small,
+:host-context(html.dark-mode) .stat-card small,
+:host-context(body.dark-mode) .chart-note,
+:host-context(html.dark-mode) .chart-note,
+:host-context(body.dark-mode) .export-note,
+:host-context(html.dark-mode) .export-note { color:#64748b !important; }
+
+:host-context(body.dark-mode) .ventas-icon,
+:host-context(html.dark-mode) .ventas-icon { background:rgba(220,38,38,.2);color:#f87171; }
+
+:host-context(body.dark-mode) .compras-icon,
+:host-context(html.dark-mode) .compras-icon { background:rgba(37,99,235,.2);color:#60a5fa; }
+
+:host-context(body.dark-mode) .balance-icon,
+:host-context(html.dark-mode) .balance-icon { background:rgba(22,163,74,.2);color:#4ade80; }
+
+:host-context(body.dark-mode) .operaciones-icon,
+:host-context(html.dark-mode) .operaciones-icon { background:rgba(126,34,206,.25);color:#c084fc; }
+
+:host-context(body.dark-mode) .highlight-heading i,
+:host-context(html.dark-mode) .highlight-heading i { background:rgba(245,158,11,.2);color:#fbbf24; }
+
+:host-context(body.dark-mode) .export-card > i,
+:host-context(html.dark-mode) .export-card > i { color:#f87171; }
+
+:host-context(body.dark-mode) .chart-plot,
+:host-context(html.dark-mode) .chart-plot { border-bottom-color:#334155;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#334155 calc(25% - 1px),#334155 25%); }
+
+:host-context(body.dark-mode) .empty-chart,
+:host-context(html.dark-mode) .empty-chart { background:#0f172a;border-color:#334155; }
+
+:host-context(body.dark-mode) .calendar-popup,
+:host-context(html.dark-mode) .calendar-popup { background:#1e293b; }
+
+:host-context(body.dark-mode) .calendar-navigation strong,
+:host-context(html.dark-mode) .calendar-navigation strong { color:#f1f5f9; }
+
+:host-context(body.dark-mode) .calendar-navigation button,
+:host-context(html.dark-mode) .calendar-navigation button { background:#0f172a;color:#cbd5e1; }
+
+:host-context(body.dark-mode) .calendar-navigation button:hover,
+:host-context(html.dark-mode) .calendar-navigation button:hover { background:#7f1d1d;color:#fecaca; }
+
+:host-context(body.dark-mode) .calendar-weekday,
+:host-context(html.dark-mode) .calendar-weekday { color:#64748b; }
+
+:host-context(body.dark-mode) .calendar-day,
+:host-context(html.dark-mode) .calendar-day { color:#e2e8f0; }
+
+:host-context(body.dark-mode) .calendar-day:hover,
+:host-context(html.dark-mode) .calendar-day:hover { background:#7f1d1d;color:#fecaca; }
+
+:host-context(body.dark-mode) .calendar-day.selected,
+:host-context(html.dark-mode) .calendar-day.selected,
+:host-context(body.dark-mode) .calendar-day.selected:hover,
+:host-context(html.dark-mode) .calendar-day.selected:hover { background:#dc2626;border-color:#dc2626;color:#fff; }
+
+:host-context(body.dark-mode) .error-message,
+:host-context(html.dark-mode) .error-message { background:rgba(220,38,38,.18);color:#fca5a5; }
+
+:host-context(body.dark-mode) .export-message,
+:host-context(html.dark-mode) .export-message { color:#f87171 !important; }

@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class InventarioService {
-  private apiUrl = '/api/inventario';
+  private apiUrl = 'http://localhost:8080/api/inventario';
 
   constructor(private http: HttpClient) { }
 

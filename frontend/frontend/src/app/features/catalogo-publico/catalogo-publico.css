@@ -542,3 +542,9 @@ body { background-color: #f1f5f9; }
   .footer-container { grid-template-columns: 1fr; }
   .footer-bottom { flex-direction: column; gap: 10px; text-align: center; }
 }
+
+.stock-info { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -6px 0 14px; font-size: 0.85rem; font-weight: 700; }
+.stock-ok { color: #15803d; }
+.stock-bajo { color: #b45309; }
+.stock-agotado { color: #dc2626; }
+.stock-desconocido { color: #64748b; font-weight: 600; }

@@ -7,7 +7,7 @@ import { Empleado } from '../models/empleado';
   providedIn: 'root'
 })
 export class EmpleadoService {
-  private apiUrl = '/api/empleados';
+  private apiUrl = 'http://localhost:8080/api/empleados';
 
   constructor(private http: HttpClient) { }
 

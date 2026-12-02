@@ -51,6 +51,43 @@
     );
 }
 
+/* Foto del local */
+
+.brand-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image: url('/ferreteria-login.jpg');
+  background-size: cover;
+  background-position: 62% 45%;
+  filter: saturate(0.9) contrast(1.05);
+  transform: scale(1.04);
+  animation: photoDrift 28s ease-in-out infinite alternate;
+}
+
+.brand-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 85% 20%,
+      rgba(185, 28, 28, 0.35),
+      transparent 45%
+    ),
+    linear-gradient(
+      100deg,
+      rgba(11, 11, 14, 0.94) 0%,
+      rgba(23, 16, 21, 0.86) 45%,
+      rgba(37, 12, 17, 0.72) 100%
+    );
+}
+
+@keyframes photoDrift {
+  from { transform: scale(1.04) translate(0, 0); }
+  to { transform: scale(1.1) translate(-1.5%, 1%); }
+}
+
 /* Cuadrícula decorativa */
 
 .background-grid {

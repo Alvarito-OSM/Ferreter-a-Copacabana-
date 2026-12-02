@@ -163,3 +163,8 @@
 :host-context(body.dark-mode) .autocomplete-dropdown { background: #1e293b; border-color: #334155; }
 :host-context(body.dark-mode) .autocomplete-item { border-bottom-color: #334155; color: #cbd5e1; }
 :host-context(body.dark-mode) .autocomplete-item:hover { background: #0f172a; color: #f87171; }
+
+.stock-prod { margin: -2px 0 10px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.stock-prod.stock-ok { color: #16a34a; }
+.stock-prod.stock-bajo { color: #d97706; }
+.stock-prod.stock-agotado { color: #dc2626; }

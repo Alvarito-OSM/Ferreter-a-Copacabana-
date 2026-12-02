@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { NotificacionService } from '../../../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,6 +13,7 @@ import { EmpleadoService } from '../../../../core/services/empleado.service';
   styleUrls: ['./empleado-form.component.css']
 })
 export class EmpleadoFormComponent implements OnInit {
+  private notif = inject(NotificacionService);
   formEmpleado: FormGroup;
   esEdicion: boolean = false;
   idEmpleado?: number;
@@ -64,7 +66,9 @@ export class EmpleadoFormComponent implements OnInit {
   guardar(): void {
     if (this.formEmpleado.invalid) return;
 
-    const valores = this.formEmpleado.value;
+    const valores = { ...this.formEmpleado.value };
+    valores.usuario = (valores.usuario || '').trim();
+    valores.ci = (valores.ci || '').toString().trim();
     
     const datos: any = {
       nombre: valores.nombres,
@@ -87,13 +91,26 @@ export class EmpleadoFormComponent implements OnInit {
     if (this.esEdicion && this.idEmpleado) {
       this.empleadoService.actualizarEmpleado(this.idEmpleado, datos).subscribe({
         next: () => this.router.navigate(['/admin/empleados'], { state: { editado: true } }),
-        error: (err) => alert('Error al actualizar: ' + (err.error?.message || 'Revisa consola'))
+        error: (err) => this.notif.error('No se pudo actualizar el empleado', this.motivoError(err))
       });
     } else {
       this.empleadoService.crearEmpleado(datos).subscribe({
         next: () => this.router.navigate(['/admin/empleados'], { state: { creado: true } }),
-        error: (err) => alert('Error al crear: ' + (err.error?.message || 'Faltan datos'))
+        error: (err) => this.notif.error('No se pudo crear el empleado', this.motivoError(err))
       });
+    }
+  }
+
+  private motivoError(err: any): string {
+    if (err?.error?.message) return err.error.message;
+    switch (err?.status) {
+      case 0: return 'No hay conexión con el servidor. Verifica que el backend esté en ejecución.';
+      case 401:
+      case 403: return 'Tu sesión expiró o no tienes permiso. Cierra sesión e ingresa de nuevo como administrador.';
+      case 400: return 'Algún dato es inválido o falta. Revisa el formulario.';
+      case 409:
+      case 500: return 'No se pudo guardar. Es probable que la cédula o el usuario ya estén registrados en otro empleado.';
+      default: return 'Error del servidor (' + (err?.status ?? '?') + '). Revisa la consola del backend.';
     }
   }
 }

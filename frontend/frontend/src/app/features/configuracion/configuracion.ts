@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { NotificacionService } from '../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -10,6 +11,7 @@ import { FormsModule } from '@angular/forms';
   styleUrls: ['./configuracion.css']
 })
 export class ConfiguracionComponent implements OnInit {
+  private notif = inject(NotificacionService);
 
   editandoEmpresa: boolean = false;
   editandoPerfil: boolean = false;
@@ -45,7 +47,7 @@ export class ConfiguracionComponent implements OnInit {
 
   guardarEmpresa() {
     
-    alert('Datos de la empresa actualizados en la Base de Datos.');
+    this.notif.mostrar('Datos de la empresa actualizados en la Base de Datos.');
     this.editandoEmpresa = false;
   }
 
@@ -60,7 +62,7 @@ export class ConfiguracionComponent implements OnInit {
   }
 
   guardarPerfil() {
-    alert('Perfil de administrador actualizado.');
+    this.notif.mostrar('Perfil de administrador actualizado.');
     this.editandoPerfil = false;
     this.perfilAdmin.password = ''; 
   }

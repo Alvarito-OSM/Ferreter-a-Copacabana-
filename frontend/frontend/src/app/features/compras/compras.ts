@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { NotificacionService } from '../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -20,6 +21,7 @@ interface DetalleCompra {
   styleUrls: ['./compras.css']
 })
 export class ComprasComponent implements OnInit {
+  private notif = inject(NotificacionService);
   
   apiUrl = 'http://localhost:8080/api';
 
@@ -161,7 +163,12 @@ export class ComprasComponent implements OnInit {
 
     this.http.post(`${this.apiUrl}/compras/completa`, compraData).subscribe({
       next: (res: any) => {
-        this.exito = 'Compra #' + res.idCompra + ' registrada por Bs. ' + res.total + '. El stock fue actualizado.';
+        this.notif.exito('Compra registrada con éxito', 'El inventario fue actualizado.', [
+          { etiqueta: 'N° de compra', valor: '#' + res.idCompra },
+          { etiqueta: 'Proveedor', valor: this.nombreProveedor(Number(this.idProveedor)) },
+          { etiqueta: 'Productos', valor: String(this.detalles.length) },
+          { etiqueta: 'Total', valor: 'Bs. ' + Number(res.total).toFixed(2) }
+        ]);
         this.detalles = [];
         this.idProveedor = null;
         this.cargando = false;

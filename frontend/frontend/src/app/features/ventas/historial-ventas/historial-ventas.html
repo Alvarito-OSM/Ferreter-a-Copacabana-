@@ -5,9 +5,11 @@
       <h1>GESTIÓN DE VENTAS</h1>
       <p class="page-subtitle">Resumen y análisis de las ventas de la ferretería</p>
     </div>
-    <button class="btn btn-primary" (click)="abrirModal()">
-      <i class="bi bi-plus-lg"></i> Nueva Venta
-    </button>
+    @if (!authService.isEmpleado()) {
+      <button class="btn btn-primary" (click)="abrirModal()">
+        <i class="bi bi-plus-lg"></i> Nueva Venta
+      </button>
+    }
   </div>
 
   <!-- MÉTRICAS -->
@@ -187,6 +189,17 @@
 
                   <h5>{{ prod.nombre }}</h5>
                   <p class="precio">Bs. {{ prod.precioVenta | number:'1.2-2' }}</p>
+                  <p class="stock-prod"
+                     [class.stock-ok]="(prod.inventario?.stockActual ?? 0) > 5"
+                     [class.stock-bajo]="(prod.inventario?.stockActual ?? 0) > 0 && (prod.inventario?.stockActual ?? 0) <= 5"
+                     [class.stock-agotado]="(prod.inventario?.stockActual ?? 0) <= 0">
+                    <i class="bi" [ngClass]="(prod.inventario?.stockActual ?? 0) > 0 ? 'bi-box-seam' : 'bi-x-circle-fill'"></i>
+                    @if ((prod.inventario?.stockActual ?? 0) > 0) {
+                      Stock: {{ prod.inventario?.stockActual }}
+                    } @else {
+                      Agotado
+                    }
+                  </p>
                   <button class="btn btn-primary w-100" style="padding: 6px;">Agregar</button>
                 </div>
               } @empty {
@@ -273,7 +286,7 @@
             @if (metodoPago === 'QR') {
               <div class="qr-box">
                  <p style="font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 10px;">Escanea para pagar</p>
-                 <img src="public/qr-prueba.png" alt="QR" class="img-qr">
+                 <img src="/qr-prueba.png" alt="QR" class="img-qr">
               </div>
             }
 

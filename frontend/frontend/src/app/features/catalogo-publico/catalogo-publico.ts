@@ -26,7 +26,7 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
   nombreCategoriaSeleccionada: string = '';
   
   paginaActual: number = 1;
-  itemsPorPagina: number = 10;
+  itemsPorPagina: number = 7;
 
   menuAbierto: boolean = false;
 
@@ -74,6 +74,7 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.cargarProductos();
     this.cargarCategorias();
+    this.cargarOfertas();
     this.iniciarCarrusel();
   }
 
@@ -158,10 +159,55 @@ export class CatalogoPublicoComponent implements OnInit, OnDestroy {
     return this.productos.slice(-4).reverse();
   }
 
+  ofertasVigentes: any[] = [];
+
+  cargarOfertas() {
+    this.http.get<any[]>(`${this.apiUrl}/ofertas/vigentes`).subscribe({
+      next: (data) => {
+        this.ofertasVigentes = data;
+        this.cdRef.detectChanges();
+      },
+      error: () => { this.ofertasVigentes = []; }
+    });
+  }
+
   obtenerOfertas() {
-    return [...this.productos]
-      .sort((a, b) => Number(a.precioVenta) - Number(b.precioVenta))
-      .slice(0, 4);
+    return this.ofertasVigentes
+      .map(o => {
+        const prod = this.productos.find(p => p.idProducto === o.idProducto);
+        return prod ? { ...prod, porcentajeOferta: Number(o.porcentajeDescuento), vencimientoOferta: o.fechaVencimiento } : null;
+      })
+      .filter(p => p !== null);
+  }
+
+  stockDe(prod: any): number | null {
+    const stock = prod?.inventario?.stockActual;
+    return typeof stock === 'number' ? stock : null;
+  }
+
+  textoStock(prod: any): string {
+    const stock = this.stockDe(prod);
+    if (stock === null) return 'Stock no disponible';
+    if (stock <= 0) return 'Agotado';
+    return 'Stock: ' + stock + (stock === 1 ? ' unidad' : ' unidades');
+  }
+
+  claseStock(prod: any): string {
+    const stock = this.stockDe(prod);
+    if (stock === null) return 'stock-desconocido';
+    if (stock <= 0) return 'stock-agotado';
+    return stock <= 5 ? 'stock-bajo' : 'stock-ok';
+  }
+
+  iconoStock(prod: any): string {
+    const stock = this.stockDe(prod);
+    if (stock === null) return 'bi-question-circle';
+    if (stock <= 0) return 'bi-x-circle-fill';
+    return stock <= 5 ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill';
+  }
+
+  precioConOferta(prod: any): string {
+    return (Number(prod.precioVenta) * (1 - prod.porcentajeOferta / 100)).toFixed(2);
   }
 
   contarProductosCategoria(): number {

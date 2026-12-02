@@ -1,4 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { NotificacionService } from '../../core/services/notificacion.service';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -27,6 +28,7 @@ export class ProveedoresComponent implements OnInit {
     private proveedorService: ProveedorService,
     private fb: FormBuilder,
     private router: Router,
+    private notif: NotificacionService,
     private cdr: ChangeDetectorRef // 👈 Volvemos a inyectar esto
   ) {
     this.formProveedor = this.fb.group({
@@ -150,9 +152,10 @@ export class ProveedoresComponent implements OnInit {
 
   eliminar(proveedor: Proveedor): void {
     if (proveedor.idProveedor == null) return;
-    if (!confirm(`¿Estás seguro de eliminar al proveedor "${proveedor.razonSocial}"?`)) return;
+    this.notif.confirmar('Eliminar proveedor', `¿Estás seguro de eliminar al proveedor "${proveedor.razonSocial}"?`).then(ok => {
+    if (!ok) return;
 
-    this.proveedorService.eliminar(proveedor.idProveedor).subscribe({
+    this.proveedorService.eliminar(proveedor.idProveedor!).subscribe({
       next: () => {
         this.mensajeError = '';
         this.mensajeExito = 'Proveedor eliminado';
@@ -164,6 +167,7 @@ export class ProveedoresComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) =>
         this.mostrarError(err, 'No se pudo eliminar. Puede tener compras asociadas.')
+    });
     });
   }
 

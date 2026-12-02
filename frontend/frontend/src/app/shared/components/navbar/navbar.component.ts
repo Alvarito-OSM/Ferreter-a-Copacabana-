@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
+import { MenuLateralService } from '../../../core/services/menu-lateral.service';
 import { forkJoin, interval, Subscription } from 'rxjs';
 
 @Component({
@@ -14,6 +15,7 @@ import { forkJoin, interval, Subscription } from 'rxjs';
 })
 export class NavbarComponent implements OnInit, OnDestroy {
 
+  readonly menu = inject(MenuLateralService);
   modoOscuro: boolean = false;
   usuario: string = '';
   rol: string = '';
